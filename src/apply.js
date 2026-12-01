@@ -2,7 +2,7 @@
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './style.css';
 import { applyAppInfo } from './app-info.js';
-import { supabase } from './supabase.js';
+import { supabase, FN_URL } from './supabase.js';
 import { $, $$, won, recruitOpen, RECRUIT_END } from './common.js';
 
 applyAppInfo(' · 지원서');
@@ -145,7 +145,20 @@ if (form) {
     try {
       const { data, error } = await supabase.rpc('submit_application', { p: payload });
       if (error) throw new Error(error.message || '접수하지 못했습니다.');
-      showDone(payload, data || {});
+      let mailSent = false;
+      if (data?.receipt_no && payload.email) {
+        try {
+          const mr = await fetch(`${FN_URL}/receipt-mail`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ receipt_no: data.receipt_no, email: payload.email }),
+          });
+          mailSent = mr.ok;
+        } catch {
+          // 메일 발송 실패가 접수 완료를 막지는 않습니다
+        }
+      }
+      showDone(payload, data || {}, mailSent);
     } catch (err) {
       const msg = String(err?.message || '');
       // 서버(접수 함수)가 보낸 안내는 그대로 보여 줍니다
@@ -159,7 +172,7 @@ if (form) {
   });
 }
 
-function showDone(payload, result) {
+function showDone(payload, result, mailSent = false) {
   if (!doneBox) return;
   const no = result.receipt_no || '접수 완료';
   $('#receipt-no').textContent = no;
@@ -168,6 +181,15 @@ function showDone(payload, result) {
   $('#done-name').textContent = payload.name;
   $('#done-category').textContent = payload.category;
   $('#done-part').textContent = (payload.parts || []).join(' · ') || payload.part || '—';
+  const mailNote = $('#done-mail-note');
+  if (mailNote) {
+    if (mailSent && payload.email) {
+      mailNote.textContent = `입력하신 이메일(${payload.email})로 접수 완료 안내 메일을 보냈습니다.`;
+      mailNote.hidden = false;
+    } else {
+      mailNote.hidden = true;
+    }
+  }
   form.hidden = true;
   doneBox.hidden = false;
   doneBox.scrollIntoView({ block: 'start', behavior: 'smooth' });

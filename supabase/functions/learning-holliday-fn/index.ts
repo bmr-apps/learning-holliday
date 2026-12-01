@@ -15,7 +15,7 @@
 //   GET  /documents?collection=notice   documents 표에서 최근 20개
 //   POST /documents         (로그인 필요) { "collection": "notice", "data": { … } } 저장
 import postgres from 'npm:postgres@3.4.5';
-import { checkHubAuth, healthJson, type HubUser } from './lib/hub.ts';
+import { checkHubAuth, healthJson, sendHubMail, type HubUser } from './lib/hub.ts';
 
 const FN = 'learning-holliday-fn';
 const SCHEMA = 'learning_holliday';
@@ -38,6 +38,7 @@ function cors(req: Request): Record<string, string> {
 }
 const json = (req: Request, status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(req), 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
 type User = HubUser | null;
 /** Authorization: Bearer <허브 로그인 토큰> 이면 확인한다 (lib/hub.ts 의 checkHubAuth). 없거나 잘못된 토큰이면 손님(null). */
@@ -83,6 +84,79 @@ Deno.serve(async (req) => {
       const [row] = await db`insert into ${db(SCHEMA)}.documents (collection, data, owner)
         values (${b.collection}, ${db.json(b.data as Record<string, never>)}, ${user.id}) returning id, collection, data, owner, created_at`;
       return json(req, 201, row);
+    }
+    if (path === '/receipt-mail' && req.method === 'POST') {
+      const t = await req.text();
+      if (t.length > 2048) return json(req, 413, { error: '요청이 너무 큽니다.' });
+      let b: { receipt_no?: unknown; email?: unknown };
+      try { b = JSON.parse(t); } catch { return json(req, 400, { error: 'JSON 형식이 아닙니다.' }); }
+      const receiptNo = typeof b.receipt_no === 'string' ? b.receipt_no.trim() : '';
+      const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
+      if (!receiptNo || !email || !email.includes('@')) {
+        return json(req, 400, { error: '접수 번호와 이메일을 확인해 주세요.' });
+      }
+      const [row] = await db`
+        select receipt_no, name, email, category, part, parts, created_at
+        from ${db(SCHEMA)}.applications
+        where receipt_no = ${receiptNo}
+          and lower(trim(email)) = ${email}
+          and created_at > now() - interval '10 minutes'
+        limit 1
+      `;
+      if (!row) return json(req, 404, { error: '일치하는 최근 접수 내역을 찾지 못했습니다.' });
+      const partsList = Array.isArray(row.parts) && row.parts.length
+        ? row.parts.join(' · ')
+        : String(row.part || '—');
+      const when = new Intl.DateTimeFormat('ko-KR', {
+        timeZone: 'Asia/Seoul',
+        dateStyle: 'long',
+        timeStyle: 'short',
+      }).format(new Date(row.created_at));
+      const text = [
+        `${row.name} 님, 안녕하세요.`,
+        '',
+        '별무리 러닝 홀리데이 2027학년도 청년 과정 지원서가 정상적으로 접수되었습니다.',
+        '',
+        `- 접수 번호: ${row.receipt_no}`,
+        `- 이름: ${row.name}`,
+        `- 지원 구분: ${row.category}`,
+        `- 희망 파트: ${partsList}`,
+        `- 접수 일시: ${when}`,
+        '',
+        '서류 검토와 면담 일정은 정해지는 대로 개별 연락드리겠습니다.',
+        '감사합니다.',
+        '',
+        '별무리 교육연구소 · 러닝 홀리데이',
+        '문의: 조은길 (010-4517-4164)',
+        '홈페이지: https://apps.bmrschool.net/learning-holliday/',
+      ].join('\n');
+      const html = `
+        <div style="font-family:Apple SD Gothic Neo,Malgun Gothic,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:3px solid #111;border-radius:12px;background:#FAF9F5;color:#111;line-height:1.65;">
+          <p style="margin:0 0 8px;font-size:12px;font-weight:800;color:#0D9488;">별무리 교육연구소 · Learning Holiday</p>
+          <h2 style="margin:0 0 16px;font-size:22px;">지원서가 접수되었습니다</h2>
+          <p style="margin:0 0 18px;"><b>${esc(row.name)}</b> 님, 지원해 주셔서 감사합니다.<br>아래 접수 내역을 확인해 주세요.</p>
+          <div style="background:#FEF3C7;border:2px dashed #111;border-radius:10px;padding:14px 18px;text-align:center;margin-bottom:18px;">
+            <div style="font-size:12px;font-weight:700;color:#6b6b66;">접수 번호</div>
+            <div style="font-size:24px;font-weight:900;letter-spacing:0.02em;">${esc(row.receipt_no)}</div>
+          </div>
+          <table style="width:100%;border-collapse:collapse;background:#fff;border:2px solid #111;font-size:14px;">
+            <tr><th style="text-align:left;padding:9px 12px;border-bottom:1.5px solid #111;background:#FAF9F5;width:104px;">이름</th><td style="padding:9px 12px;border-bottom:1.5px solid #111;">${esc(row.name)}</td></tr>
+            <tr><th style="text-align:left;padding:9px 12px;border-bottom:1.5px solid #111;background:#FAF9F5;">지원 구분</th><td style="padding:9px 12px;border-bottom:1.5px solid #111;">${esc(row.category)}</td></tr>
+            <tr><th style="text-align:left;padding:9px 12px;border-bottom:1.5px solid #111;background:#FAF9F5;">희망 파트</th><td style="padding:9px 12px;border-bottom:1.5px solid #111;">${esc(partsList)}</td></tr>
+            <tr><th style="text-align:left;padding:9px 12px;background:#FAF9F5;">접수 일시</th><td style="padding:9px 12px;">${esc(when)}</td></tr>
+          </table>
+          <p style="margin:18px 0 0;font-size:13.5px;color:#3a3a38;">서류 검토와 면담 일정은 정해지는 대로 개별 연락드리겠습니다.</p>
+          <p style="margin:8px 0 0;font-size:12.5px;color:#6b6b66;">문의: 조은길 010-4517-4164 · <a href="https://apps.bmrschool.net/learning-holliday/" style="color:#111;">홈페이지 바로가기</a></p>
+        </div>
+      `;
+      const mailRes = await sendHubMail({
+        to: String(row.email).trim(),
+        from_name: '별무리 러닝 홀리데이',
+        subject: `[별무리 러닝 홀리데이] 지원서가 접수되었습니다 (${row.receipt_no})`,
+        text,
+        html,
+      });
+      return json(req, 200, { ok: true, id: mailRes.id });
     }
     return json(req, 404, { error: '없는 경로입니다.' });
   } catch (e) {
