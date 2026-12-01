@@ -131,24 +131,115 @@ Deno.serve(async (req) => {
         '홈페이지: https://apps.bmrschool.net/learning-holliday/',
       ].join('\n');
       const html = `
-        <div style="font-family:Apple SD Gothic Neo,Malgun Gothic,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:3px solid #111;border-radius:12px;background:#FAF9F5;color:#111;line-height:1.65;">
-          <p style="margin:0 0 8px;font-size:12px;font-weight:800;color:#0D9488;">별무리 교육연구소 · Learning Holiday</p>
-          <h2 style="margin:0 0 16px;font-size:22px;">지원서가 접수되었습니다</h2>
-          <p style="margin:0 0 18px;"><b>${esc(row.name)}</b> 님, 지원해 주셔서 감사합니다.<br>아래 접수 내역을 확인해 주세요.</p>
-          <div style="background:#FEF3C7;border:2px dashed #111;border-radius:10px;padding:14px 18px;text-align:center;margin-bottom:18px;">
-            <div style="font-size:12px;font-weight:700;color:#6b6b66;">접수 번호</div>
-            <div style="font-size:24px;font-weight:900;letter-spacing:0.02em;">${esc(row.receipt_no)}</div>
-          </div>
-          <table style="width:100%;border-collapse:collapse;background:#fff;border:2px solid #111;font-size:14px;">
-            <tr><th style="text-align:left;padding:9px 12px;border-bottom:1.5px solid #111;background:#FAF9F5;width:104px;">이름</th><td style="padding:9px 12px;border-bottom:1.5px solid #111;">${esc(row.name)}</td></tr>
-            <tr><th style="text-align:left;padding:9px 12px;border-bottom:1.5px solid #111;background:#FAF9F5;">지원 구분</th><td style="padding:9px 12px;border-bottom:1.5px solid #111;">${esc(row.category)}</td></tr>
-            <tr><th style="text-align:left;padding:9px 12px;border-bottom:1.5px solid #111;background:#FAF9F5;">인턴쉽 모집 분야</th><td style="padding:9px 12px;border-bottom:1.5px solid #111;">${esc(partsList)}</td></tr>
-            <tr><th style="text-align:left;padding:9px 12px;background:#FAF9F5;">접수 일시</th><td style="padding:9px 12px;">${esc(when)}</td></tr>
-          </table>
-          <p style="margin:18px 0 0;font-size:13.5px;color:#3a3a38;">서류 검토와 면담 일정은 정해지는 대로 개별 연락드리겠습니다.</p>
-          <p style="margin:8px 0 0;font-size:12.5px;color:#6b6b66;">문의: 조은길 010-4517-4164 · <a href="https://apps.bmrschool.net/learning-holliday/" style="color:#111;">홈페이지 바로가기</a></p>
-        </div>
-      `;
+<!DOCTYPE html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#F5F3EC;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#111111;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F5F3EC;padding:28px 14px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background:#FFFFFF;border:3px solid #111111;border-radius:16px;overflow:hidden;box-shadow:6px 6px 0 #111111;">
+          <!-- 상단 브랜드 헤더 -->
+          <tr>
+            <td style="background:#111111;padding:22px 26px;border-bottom:3px solid #111111;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td>
+                    <span style="display:inline-block;background:#FDE047;color:#111111;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;letter-spacing:0.02em;">2027학년도 · 청년 인턴쉽 과정</span>
+                    <div style="margin-top:10px;font-size:21px;font-weight:900;color:#FFFFFF;letter-spacing:-0.02em;">별무리 러닝 홀리데이</div>
+                    <div style="margin-top:2px;font-size:11px;font-weight:700;color:#5EEAD4;letter-spacing:0.12em;text-transform:uppercase;">Learning Holiday · Byeolmuri</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- 본문 인사 -->
+          <tr>
+            <td style="padding:28px 26px 20px;">
+              <h1 style="margin:0 0 10px;font-size:22px;font-weight:900;line-height:1.3;letter-spacing:-0.02em;color:#111111;">지원서가 정상적으로 접수되었습니다</h1>
+              <p style="margin:0;font-size:15px;line-height:1.65;color:#2E2E2B;">
+                <b>${esc(row.name)}</b> 님, 귀한 마음으로 지원해 주셔서 감사합니다.<br>
+                작성해 주신 내용은 연구소에서 소중히 읽어 보겠습니다.
+              </p>
+            </td>
+          </tr>
+
+          <!-- 접수 번호 티켓 -->
+          <tr>
+            <td style="padding:0 26px 22px;">
+              <div style="background:#FEF9C3;border:2.5px dashed #111111;border-radius:12px;padding:18px 20px;text-align:center;">
+                <div style="font-size:11.5px;font-weight:800;color:#52524E;letter-spacing:0.04em;">접수 번호</div>
+                <div style="margin-top:4px;font-size:26px;font-weight:900;letter-spacing:0.06em;color:#111111;">${esc(row.receipt_no)}</div>
+                <div style="margin-top:6px;font-size:12px;color:#52524E;">${esc(when)} 접수</div>
+              </div>
+            </td>
+          </tr>
+
+          <!-- 접수 요약 표 -->
+          <tr>
+            <td style="padding:0 26px 24px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:2px solid #111111;border-radius:10px;overflow:hidden;border-collapse:separate;border-spacing:0;font-size:14px;">
+                <tr>
+                  <th align="left" style="width:128px;padding:11px 14px;background:#FAF9F5;border-bottom:1.5px solid #111111;border-right:1.5px solid #111111;font-weight:800;color:#111111;">이름</th>
+                  <td style="padding:11px 14px;background:#FFFFFF;border-bottom:1.5px solid #111111;font-weight:600;color:#111111;">${esc(row.name)}</td>
+                </tr>
+                <tr>
+                  <th align="left" style="padding:11px 14px;background:#FAF9F5;border-bottom:1.5px solid #111111;border-right:1.5px solid #111111;font-weight:800;color:#111111;">지원 구분</th>
+                  <td style="padding:11px 14px;background:#FFFFFF;border-bottom:1.5px solid #111111;color:#111111;">${esc(row.category)}</td>
+                </tr>
+                <tr>
+                  <th align="left" style="padding:11px 14px;background:#FAF9F5;border-right:1.5px solid #111111;font-weight:800;color:#111111;">인턴쉽 모집 분야</th>
+                  <td style="padding:11px 14px;background:#FFFFFF;font-weight:700;color:#0F766E;">${esc(partsList)}</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- 앞으로의 일정 -->
+          <tr>
+            <td style="padding:0 26px 24px;">
+              <div style="background:#FAF9F5;border:2px solid #111111;border-radius:12px;padding:18px 18px 16px;">
+                <div style="font-size:12px;font-weight:900;color:#0D9488;margin-bottom:10px;">앞으로의 진행 일정</div>
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:13.5px;line-height:1.55;color:#2E2E2B;">
+                  <tr>
+                    <td style="padding:4px 0;"><b style="color:#111111;">01 서류 접수</b> · 2026. 12. 1. ~ 12. 31.</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:4px 0;"><b style="color:#111111;">02 서류 검토</b> · 접수 마감 후 순차 진행</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:4px 0;"><b style="color:#111111;">03 인터뷰</b> · 개별 안내</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:4px 0;"><b style="color:#111111;">04 최종 발표</b> · 개별 안내</td>
+                  </tr>
+                </table>
+              </div>
+            </td>
+          </tr>
+
+          <!-- CTA 버튼 -->
+          <tr>
+            <td align="center" style="padding:0 26px 28px;">
+              <a href="https://apps.bmrschool.net/learning-holliday/" style="display:inline-block;background:#FDE047;color:#111111;text-decoration:none;font-size:14.5px;font-weight:900;padding:12px 24px;border:2.5px solid #111111;border-radius:10px;box-shadow:3px 3px 0 #111111;">홈페이지 다시 보기</a>
+            </td>
+          </tr>
+
+          <!-- 푸터 -->
+          <tr>
+            <td style="background:#FAF9F5;border-top:2px solid #111111;padding:16px 26px;font-size:12.5px;line-height:1.6;color:#52524E;">
+              <b style="color:#111111;">별무리 교육연구소 · 청년 인턴쉽 과정 러닝 홀리데이</b><br>
+              충남 금산 · 별무리 공동체 · 문의 조은길 010-4517-4164
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+      `.trim();
       try {
         const mailRes = await sendHubMail({
           to: String(row.email).trim(),
