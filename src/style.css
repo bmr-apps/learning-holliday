@@ -322,21 +322,8 @@ button { font: inherit; color: inherit; }
 .lc .learn-code { background: var(--teal); color: #fff; }
 .learn-en { font-size: 11px; font-weight: 800; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; }
 .learn-card h3 { font-size: clamp(24px, 3vw, 30px); margin-bottom: 8px; }
-.learn-lead { font-size: 15px; color: var(--ink-2); margin-bottom: 16px; }
-.learn-list { display: grid; gap: 0; margin-bottom: 18px; }
-.learn-list li {
-  display: grid; grid-template-columns: 84px 1fr; gap: 10px; align-items: start;
-  border-top: 2px dashed #C9C5BA; padding: 9px 0;
-}
-.learn-list li:first-child { border-top: 0; padding-top: 0; }
-.learn-list b { font-size: 14px; font-weight: 900; color: var(--ink); line-height: 1.55; }
-.learn-list span { font-size: 14px; color: var(--ink-2); line-height: 1.6; }
-.learn-foot {
-  margin-top: auto;
-  background: var(--yellow-soft); border: 2px solid var(--ink); border-radius: 9px;
-  padding: 10px 13px; font-size: 13.5px; color: var(--ink-2);
-}
-.learn-foot b { color: var(--ink); font-weight: 900; }
+.learn-lead { font-size: 15px; color: var(--ink-2); margin-bottom: 0; }
+.learn-lead b { color: var(--ink); font-weight: 900; }
 
 .cert-card {
   margin-top: 30px;
@@ -356,20 +343,6 @@ button { font: inherit; color: inherit; }
 .cert-card h3 { font-size: clamp(22px, 3vw, 30px); color: var(--white); }
 .cert-lead { font-size: 15.5px; line-height: 1.72; color: #D8D5CB; max-width: 64ch; }
 .cert-lead b { color: var(--yellow); font-weight: 900; }
-.cert-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
-.cert-steps li {
-  background: rgba(255, 255, 255, .06);
-  border: 2px solid rgba(255, 255, 255, .24); border-radius: 10px;
-  padding: 14px 16px;
-}
-.cert-steps .n {
-  display: inline-grid; place-items: center;
-  width: 24px; height: 24px; margin-bottom: 8px;
-  border-radius: 6px; background: var(--yellow); color: var(--ink);
-  font-size: 12px; font-weight: 900;
-}
-.cert-steps b { display: block; font-size: 15px; font-weight: 900; color: var(--white); margin-bottom: 4px; }
-.cert-steps p { font-size: 13px; color: #C9C6BC; }
 
 /* ---------------- 아카데미 ---------------- */
 .academy-wrap { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 46px; align-items: center; }
@@ -844,12 +817,10 @@ table.apps td.name { font-weight: 900; }
   .axis-photo { width: 100%; border-right: 0; border-bottom: var(--line); }
   .axis-photo img { height: 190px; min-height: 0; }
   .learn-card { padding: 20px 18px 20px; box-shadow: 5px 5px 0 var(--ink); }
-  .learn-list li { grid-template-columns: 1fr; gap: 1px; padding: 10px 0; }
   .cert-card { padding: 22px 18px 24px; box-shadow: 6px 6px 0 rgba(17, 17, 17, .16); }
   .cert-head { gap: 12px; }
   .cert-seal { width: 50px; height: 50px; }
   .cert-seal svg { width: 27px; height: 27px; }
-  .cert-steps { grid-template-columns: 1fr; gap: 10px; margin-top: 18px; }
   .value-grid { grid-template-columns: 1fr; }
   .check-grid { grid-template-columns: 1fr; }
   .recruit { padding: 22px 18px 24px; box-shadow: 6px 6px 0 var(--ink); }
