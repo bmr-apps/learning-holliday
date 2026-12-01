@@ -71,6 +71,17 @@ if (form) {
     birth.min = '1940-01-01';
   }
 
+  // 13번(졸업 기수)· 14번(소속 지역·간사님)은 지원 구분에 따라 한 칸만 필수로 바꿉니다.
+  const gradClass = form.elements.grad_class;
+  const organizer = form.elements.organizer_region;
+  const syncConditional = () => {
+    const cat = form.elements.category ? form.elements.category.value : '';
+    if (gradClass) gradClass.required = cat === '별무리 고등학교 졸업생';
+    if (organizer) organizer.required = cat === '교사 선교회 예비 교사';
+  };
+  $$('input[name="category"]', form).forEach((r) => r.addEventListener('change', syncConditional));
+  syncConditional();
+
   const showError = (msg) => {
     if (!errorBox) return;
     errorBox.textContent = msg;
@@ -100,22 +111,31 @@ if (form) {
 
     const fd = new FormData(form);
     const get = (k) => won(fd.get(k) ?? '');
+    const experiences = fd.getAll('experience').map((v) => won(String(v))).filter(Boolean);
     const payload = {
       name: get('name'),
+      gender: get('gender'),
       birth_date: get('birth_date'),
       phone: get('phone'),
       email: get('email'),
       address: get('address'),
-      affiliation: get('affiliation'),
-      apply_route: get('apply_route'),
       category: get('category'),
+      housing: get('housing'),
       part: get('part'),
       education: get('education'),
-      career: get('career'),
-      q_self: get('q_self'),
-      q_motive: get('q_motive'),
-      q_plan: get('q_plan'),
-      agree_live: fd.get('agree_live') === 'on',
+      current_work: get('current_work'),
+      church: get('church'),
+      grad_class: get('grad_class'),
+      organizer_region: get('organizer_region'),
+      experiences,
+      q_work_exp: get('q_work_exp'),
+      q_work_give: get('q_work_give'),
+      q_work_hope: get('q_work_hope'),
+      q_learn_exp: get('q_learn_exp'),
+      q_learn_goal: get('q_learn_goal'),
+      q_learn_path: get('q_learn_path'),
+      q_community: get('q_community'),
+      q_faith: get('q_faith'),
       agree_privacy: fd.get('agree_privacy') === 'on',
       newsletter: fd.get('newsletter') === 'on',
       message_extra: get('message_extra'),
@@ -128,12 +148,10 @@ if (form) {
       showDone(payload, data || {});
     } catch (err) {
       const msg = String(err?.message || '');
+      // 서버(접수 함수)가 보낸 안내는 그대로 보여 줍니다
+      const guided = ['모집 기간', '개인정보', '문항', '꼭 적어', '골라', '몰리고', '성별', '학사관', '생년월일'];
       let friendly = '접수하지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
-      if (msg.includes('모집 기간')) friendly = msg;
-      else if (msg.includes('개인정보')) friendly = msg;
-      else if (msg.includes('꼭 적어')) friendly = msg;
-      else if (msg.includes('골라')) friendly = msg;
-      else if (msg.includes('몰리고')) friendly = msg;
+      if (guided.some((k) => msg.includes(k))) friendly = msg;
       else if (msg.includes('Failed to fetch') || msg.includes('fetch')) friendly = '인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
       showError(friendly + ' 계속 문제가 있으면 조은길 010-4517-4164로 연락 주세요.');
       if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '지원서 제출하기'; }
@@ -378,6 +396,28 @@ function openDetail(id) {
   const when = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(r.created_at));
   const p = (v) => (v && String(v).trim() ? esc(v) : '<span class="dim">—</span>');
   const opts = ['접수완료', '서류검토', '인터뷰', '합격', '보류'];
+  // 옛 접수의 배열/글자 저장 모두 읽습니다.
+  const listOf = (v) => {
+    if (Array.isArray(v)) return v.map(String).filter(Boolean);
+    if (typeof v === 'string' && v.trim()) {
+      const t = v.trim();
+      if (t.startsWith('[')) {
+        try { const a = JSON.parse(t); if (Array.isArray(a)) return a.map(String).filter(Boolean); } catch { /* 글자 그대로 */ }
+      }
+      return [t];
+    }
+    return [];
+  };
+  const exp = listOf(r.experiences);
+  // 값이 있는 문항만 카드로 묶습니다 (옛 접수는 빈 칸이 많습니다).
+  const qa = (title, items) => {
+    const rows = items.filter(([, v]) => v && String(v).trim());
+    if (!rows.length) return '';
+    return `<section><h3>${esc(title)}</h3><div class="qa">${rows.map(([k, v]) => `<div><b>${esc(k)}</b><p>${esc(v)}</p></div>`).join('')}</div></section>`;
+  };
+  const housing = r.housing
+    ? (r.housing === '희망함' ? '희망함 (월 5만원 관리비)' : r.housing)
+    : (r.agree_live ? '숙식·공동체 동의함 (옛 양식)' : '—');
 
   el.innerHTML = `
     <div class="detail-top">
@@ -406,47 +446,67 @@ function openDetail(id) {
     <section>
       <h3>기본 정보</h3>
       <dl>
+        <dt>성별</dt><dd>${p(r.gender)}</dd>
         <dt>생년월일</dt><dd>${p(r.birth_date)}</dd>
-        <dt>휴대전화</dt><dd class="kv-links"><a href="tel:${esc(String(r.phone).replace(/[^0-9+]/g, ''))}">${esc(r.phone)}</a></dd>
+        <dt>연락처</dt><dd class="kv-links"><a href="tel:${esc(String(r.phone || '').replace(/[^0-9+]/g, ''))}">${esc(r.phone)}</a></dd>
         <dt>이메일</dt><dd class="kv-links"><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></dd>
-        <dt>거주지</dt><dd>${p(r.address)}</dd>
-        <dt>소속</dt><dd>${p(r.affiliation)}</dd>
-        <dt>지원 경로</dt><dd>${p(r.apply_route)}</dd>
+        <dt>지금 사는 곳</dt><dd>${p(r.address)}</dd>
+        <dt>출석 교회</dt><dd>${p(r.church)}</dd>
+        <dt>최종 학력·전공</dt><dd>${p(r.education)}</dd>
+        <dt>지금 하는 일</dt><dd>${p(r.current_work)}</dd>
       </dl>
     </section>
 
     <section>
-      <h3>지원 구분 · 희망 파트</h3>
+      <h3>지원 구분 · 거주 · 희망 파트</h3>
       <dl>
-        <dt>지원 구분</dt><dd><b>${esc(r.category)}</b></dd>
-        <dt>희망 파트</dt><dd><b>${esc(r.part)}</b></dd>
+        <dt>지원 구분</dt><dd><b>${esc(r.category || '—')}</b></dd>
+        <dt>학사관 거주</dt><dd>${esc(housing)}</dd>
+        <dt>희망 파트</dt><dd><b>${esc(r.part || '—')}</b></dd>
+        <dt>졸업 기수</dt><dd>${p(r.grad_class)}</dd>
+        <dt>소속 지역·간사</dt><dd>${p(r.organizer_region)}</dd>
       </dl>
     </section>
 
     <section>
-      <h3>학력 · 경력</h3>
-      <dl>
-        <dt>학력</dt><dd>${p(r.education)}</dd>
-        <dt>경력</dt><dd>${p(r.career)}</dd>
-      </dl>
+      <h3>15. 해 본 적이 있는 것</h3>
+      ${exp.length
+        ? `<ul class="exp-list">${exp.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`
+        : '<p class="dim">—</p>'}
     </section>
 
-    <section>
-      <h3>자기소개와 지원 동기</h3>
-      <div class="qa">
-        <div><b>1. 자기소개</b><p>${p(r.q_self)}</p></div>
-        <div><b>2. 지원한 이유</b><p>${p(r.q_motive)}</p></div>
-        <div><b>3. 이루고 싶은 것</b><p>${p(r.q_plan)}</p></div>
-      </div>
-    </section>
+    ${qa('일 (16~18번)', [
+      ['16. 일 · 경험', r.q_work_exp],
+      ['17. 일 · 기여', r.q_work_give],
+      ['18. 일 · 기대', r.q_work_hope],
+    ])}
+
+    ${qa('배움 (19~21번)', [
+      ['19. 배움 · 경험', r.q_learn_exp],
+      ['20. 배움 · 학업', r.q_learn_goal],
+      ['21. 배움 · 진로', r.q_learn_path],
+    ])}
+
+    ${qa('공동체와 신앙 (22~23번)', [
+      ['22. 공동체 · 경험', r.q_community],
+      ['23. 신앙 · 기대', r.q_faith],
+    ])}
+
+    ${qa('이전 양식 응답 (옛 접수)', [
+      ['자기소개', r.q_self],
+      ['지원한 이유', r.q_motive],
+      ['이루고 싶은 것', r.q_plan],
+      ['소속', r.affiliation],
+      ['경력 · 활동', r.career],
+      ['지원 경로', r.apply_route],
+    ])}
 
     <section>
-      <h3>동의</h3>
+      <h3>동의 · 마무리</h3>
       <dl>
-        <dt>숙식·공동체</dt><dd>${r.agree_live ? '동의함' : '동의하지 않음'}</dd>
         <dt>개인정보</dt><dd>${r.agree_privacy ? '동의함' : '동의하지 않음'}</dd>
         <dt>소식 수신</dt><dd>${r.newsletter ? '받겠음' : '받지 않음'}</dd>
-        <dt>하고 싶은 말</dt><dd>${p(r.message_extra)}</dd>
+        <dt>26. 묻고 싶은 것 · 하고 싶은 말</dt><dd>${p(r.message_extra)}</dd>
       </dl>
     </section>
 
@@ -492,18 +552,35 @@ async function deleteDetail(id, name) {
 function downloadCsv() {
   const rows = filteredRows();
   const cols = [
-    ['receipt_no', '접수번호'], ['name', '이름'], ['birth_date', '생년월일'], ['phone', '휴대전화'],
-    ['email', '이메일'], ['address', '거주지'], ['affiliation', '소속'], ['apply_route', '지원 경로'],
-    ['category', '지원 구분'], ['part', '희망 파트'], ['education', '학력'], ['career', '경력'],
-    ['q_self', '자기소개'], ['q_motive', '지원 동기'], ['q_plan', '이루고 싶은 것'],
-    ['agree_live', '숙식·공동체 동의'], ['agree_privacy', '개인정보 동의'], ['newsletter', '소식 수신'],
-    ['status', '상태'], ['memo', '메모'], ['created_at', '접수 시각'], ['message_extra', '하고 싶은 말'],
+    ['receipt_no', '접수번호'], ['name', '이름'], ['gender', '성별'], ['birth_date', '생년월일'],
+    ['phone', '연락처'], ['email', '이메일'], ['address', '지금 사는 곳'],
+    ['category', '지원 구분'], ['housing', '학사관 거주 희망'], ['part', '희망 파트'],
+    ['grad_class', '졸업 기수'], ['organizer_region', '소속 지역·간사님'],
+    ['education', '최종 학력과 전공'], ['current_work', '지금 하고 있는 일'], ['church', '출석 교회'],
+    ['experiences', '15. 해 본 적이 있는 것'],
+    ['q_work_exp', '16. 일·경험'], ['q_work_give', '17. 일·기여'], ['q_work_hope', '18. 일·기대'],
+    ['q_learn_exp', '19. 배움·경험'], ['q_learn_goal', '20. 배움·학업'], ['q_learn_path', '21. 배움·진로'],
+    ['q_community', '22. 공동체·경험'], ['q_faith', '23. 신앙·기대'],
+    ['agree_privacy', '24. 개인정보 동의'], ['newsletter', '25. 소식 수신'],
+    ['message_extra', '26. 묻고 싶은 것·하고 싶은 말'],
+    ['status', '상태'], ['memo', '메모'], ['created_at', '접수 시각'],
+    ['q_self', '(옛) 자기소개'], ['q_motive', '(옛) 지원 동기'], ['q_plan', '(옛) 이루고 싶은 것'],
+    ['affiliation', '(옛) 소속'], ['career', '(옛) 경력'], ['apply_route', '(옛) 지원 경로'],
+    ['agree_live', '(옛) 숙식·공동체 동의'],
   ];
   const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const listText = (v) => {
+    if (Array.isArray(v)) return v.join(' / ');
+    if (typeof v === 'string' && v.trim().startsWith('[')) {
+      try { const a = JSON.parse(v); if (Array.isArray(a)) return a.join(' / '); } catch { /* 글자 그대로 */ }
+    }
+    return v;
+  };
   const lines = [cols.map((c) => cell(c[1])).join(',')];
   for (const r of rows) {
     lines.push(cols.map(([k]) => {
       if (k === 'agree_live' || k === 'agree_privacy' || k === 'newsletter') return cell(r[k] ? '예' : '아니오');
+      if (k === 'experiences') return cell(listText(r[k]));
       if (k === 'created_at') return cell(r[k] ? new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(r[k])) : '');
       return cell(r[k]);
     }).join(','));
