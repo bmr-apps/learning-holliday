@@ -149,14 +149,19 @@ Deno.serve(async (req) => {
           <p style="margin:8px 0 0;font-size:12.5px;color:#6b6b66;">문의: 조은길 010-4517-4164 · <a href="https://apps.bmrschool.net/learning-holliday/" style="color:#111;">홈페이지 바로가기</a></p>
         </div>
       `;
-      const mailRes = await sendHubMail({
-        to: String(row.email).trim(),
-        from_name: '별무리 러닝 홀리데이',
-        subject: `[별무리 러닝 홀리데이] 지원서가 접수되었습니다 (${row.receipt_no})`,
-        text,
-        html,
-      });
-      return json(req, 200, { ok: true, id: mailRes.id });
+      try {
+        const mailRes = await sendHubMail({
+          to: String(row.email).trim(),
+          from_name: '별무리 러닝 홀리데이',
+          subject: `[별무리 러닝 홀리데이] 지원서가 접수되었습니다 (${row.receipt_no})`,
+          text,
+          html,
+        });
+        return json(req, 200, { ok: true, id: mailRes.id });
+      } catch (mailErr) {
+        console.error(FN, 'receipt-mail failed:', (mailErr as Error)?.message ?? mailErr);
+        return json(req, 502, { ok: false, error: '메일 발송에 실패했습니다.', detail: String((mailErr as Error)?.message ?? mailErr) });
+      }
     }
     return json(req, 404, { error: '없는 경로입니다.' });
   } catch (e) {
