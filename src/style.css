@@ -878,8 +878,8 @@ table.apps td.name { font-weight: 900; }
   .brand-text b { font-size: 15px; }
   .brand-text small { font-size: 8.5px; letter-spacing: .1em; }
   .head-actions { gap: 6px; }
-  .head-actions .btn.primary { padding: 9px 14px; font-size: 14px; }
-  .head-actions .btn.ghost { display: none; }
+  .head-actions .btn.primary { padding: 8px 12px; font-size: 13.5px; white-space: nowrap; }
+  .head-actions .btn.ghost { padding: 7px 10px; font-size: 13px; white-space: nowrap; }
   .band { padding: 52px 0; }
   .hero { padding: 30px 0 46px; }
   .hero h1 { font-size: clamp(31px, 8.8vw, 42px); }
