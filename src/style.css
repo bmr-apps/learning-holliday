@@ -283,7 +283,16 @@ button { font: inherit; color: inherit; }
 .c-teal .num { background: var(--teal); color: #fff; }
 .axis-tag { font-size: 12px; font-weight: 800; color: var(--ink-2); }
 .axis-card h3 { font-size: 25px; margin-bottom: 8px; }
-.axis-lead { font-size: 14.5px; color: var(--ink-2); margin-bottom: 16px; }
+.axis-lead { font-size: 14.5px; color: var(--ink-2); margin-bottom: 14px; }
+.axis-bullets { border-top: 2px dashed #D6D1C6; padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.axis-bullets li { position: relative; padding-left: 14px; font-size: 13.5px; color: var(--ink); line-height: 1.5; }
+.axis-bullets li::before {
+  content: ""; position: absolute; left: 0; top: 8px; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--ink);
+}
+.c-yellow .axis-bullets li::before { background: var(--yellow); border: 1.5px solid var(--ink); width: 7px; height: 7px; top: 7px; }
+.c-blue .axis-bullets li::before { background: var(--blue); }
+.c-teal .axis-bullets li::before { background: var(--teal); }
 /* ---------------- 러닝 아카데미 · 러닝 커뮤니티 ---------------- */
 .hero-cert {
   display: inline-block;
