@@ -223,8 +223,6 @@ button { font: inherit; color: inherit; }
 .br-m { display: none; }
 
 /* ---------------- 소개 ---------------- */
-.about-head { max-width: 900px; margin-bottom: 34px; }
-.about-head h2 { font-size: clamp(30px, 5.2vw, 54px); line-height: 1.22; }
 .about-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 28px; align-items: start; }
 .quote-card {
   position: relative;
@@ -285,16 +283,6 @@ button { font: inherit; color: inherit; }
 .axis-tag { font-size: 12px; font-weight: 800; color: var(--ink-2); }
 .axis-card h3 { font-size: 25px; margin-bottom: 8px; }
 .axis-lead { font-size: 14.5px; color: var(--ink-2); margin-bottom: 16px; }
-.ticks { display: grid; gap: 8px; font-size: 14px; color: var(--ink-2); }
-.ticks li { position: relative; padding-left: 20px; }
-.ticks li::before {
-  content: ""; position: absolute; left: 2px; top: .5em;
-  width: 8px; height: 8px; background: var(--ink); border-radius: 2px;
-}
-.c-yellow .ticks li::before { background: var(--yellow); border: 1.5px solid var(--ink); }
-.c-blue .ticks li::before { background: var(--blue); }
-.c-teal .ticks li::before { background: var(--teal); }
-
 /* ---------------- 아카데미 ---------------- */
 .academy-wrap { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 46px; align-items: center; }
 .academy-copy h2 { font-size: clamp(28px, 4vw, 42px); margin-bottom: 14px; }
