@@ -25,7 +25,12 @@ export default defineConfig(({ mode, command }) => {
   return {
     base: BASE,
     plugins: [csp(cspFor(SB)), spa404()],
-    build: { target: 'es2022', sourcemap: false },
+    build: {
+      target: 'es2022',
+      sourcemap: false,
+      // 홈(index.html)과 지원서(apply.html)를 각각 별도 페이지로 빌드합니다.
+      rollupOptions: { input: { main: resolve('index.html'), apply: resolve('apply.html') } },
+    },
     server: { port: 5173 }, preview: { port: 4173 },
   };
 });

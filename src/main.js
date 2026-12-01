@@ -1,25 +1,16 @@
-// 별무리 러닝 홀리데이 — 홍보 페이지 + 온라인 지원 접수 + 관리자 화면
+// 별무리 러닝 홀리데이 — 홍보 페이지 + 관리자 화면 (지원서는 apply.html)
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './style.css';
 import { applyAppInfo } from './app-info.js';
 import { supabase } from './supabase.js';
 import { loginWithGoogle, logout, onUserChange, currentUser } from './auth.js';
 import { session } from './store.js';
+import {
+  $, $$, esc, won, recruitOpen, RECRUIT_START,
+  listOfArray, partsOf, partsText,
+} from './common.js';
 
 applyAppInfo(' · 일하고, 배우고, 함께 사는 시간');
-
-const $ = (sel, root = document) => root.querySelector(sel);
-const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const won = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
-
-/* ---------------- 모집 기간 ---------------- */
-const RECRUIT_START = new Date('2026-12-01T00:00:00+09:00');
-const RECRUIT_END = new Date('2027-01-01T00:00:00+09:00');
-const recruitOpen = () => {
-  const t = Date.now();
-  return t >= RECRUIT_START.getTime() && t < RECRUIT_END.getTime();
-};
 
 /* ---------------- 모집 상태 표시 ---------------- */
 (function recruitState() {
@@ -37,151 +28,11 @@ const recruitOpen = () => {
   }
 })();
 
-/* ---------------- 지원서 ---------------- */
-const form = $('#apply-form');
-const doneBox = $('#done');
-const errorBox = $('#form-error');
-const submitBtn = $('#submit-btn');
-
-if (form) {
-  // 모집 기간이 아니면 지원서 대신 안내를 보여 줍니다 (12/1 00:00 이전, 12/31 이후)
-  if (!recruitOpen()) {
-    form.hidden = true;
-    const closed = $('#apply-closed');
-    if (closed) {
-      closed.hidden = false;
-      const lead = $('#apply-lead');
-      if (lead) lead.textContent = '지원서는 모집 기간에 이 페이지에서 작성·제출할 수 있습니다. 작성 시간은 약 15분입니다.';
-      if (Date.now() >= RECRUIT_END.getTime()) {
-        const title = $('#apply-closed-title');
-        if (title) title.textContent = '이번 모집이 마감되었습니다';
-        const msg = $('#apply-closed-msg');
-        if (msg) msg.innerHTML = '모집 기간(2026. 12. 1 ~ 12. 31)이 끝났습니다. 다음 소식은 조은길 <a href="tel:+821045174164">010-4517-4164</a>로 문의해 주세요.';
-        const chip = $('.ac-chip', closed);
-        if (chip) chip.textContent = '모집 마감';
-      }
-    }
-  }
-
-  const birth = form.elements.birth_date;
-  if (birth) {
-    const t = new Date();
-    const iso = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
-    birth.max = iso;
-    birth.min = '1940-01-01';
-  }
-
-  // 13번(졸업 기수)· 14번(소속 지역·간사님)은 지원 구분에 따라 한 칸만 필수로 바꿉니다.
-  const gradClass = form.elements.grad_class;
-  const organizer = form.elements.organizer_region;
-  const syncConditional = () => {
-    const cat = form.elements.category ? form.elements.category.value : '';
-    if (gradClass) gradClass.required = cat === '별무리 고등학교 졸업생';
-    if (organizer) organizer.required = cat === '교사 선교회 예비 교사';
-  };
-  $$('input[name="category"]', form).forEach((r) => r.addEventListener('change', syncConditional));
-  syncConditional();
-
-  const showError = (msg) => {
-    if (!errorBox) return;
-    errorBox.textContent = msg;
-    errorBox.hidden = false;
-    errorBox.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  };
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (errorBox) errorBox.hidden = true;
-
-    if (!recruitOpen()) {
-      showError('모집 기간(2026. 12. 1 ~ 12. 31)에만 지원할 수 있습니다.');
-      return;
-    }
-
-    // 간단한 스팸 차단: 숨긴 칸이 채워지면 제출하지 않습니다
-    if (won(form.elements.website?.value)) {
-      showError('제출을 완료하지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
-      return;
-    }
-    if (!form.checkValidity()) {
-      form.reportValidity();
-      showError('필수 항목을 확인해 주세요. 빨간색으로 표시된 칸을 채우면 제출할 수 있습니다.');
-      return;
-    }
-
-    const fd = new FormData(form);
-    const get = (k) => won(fd.get(k) ?? '');
-    const experiences = fd.getAll('experience').map((v) => won(String(v))).filter(Boolean);
-    const payload = {
-      name: get('name'),
-      gender: get('gender'),
-      birth_date: get('birth_date'),
-      phone: get('phone'),
-      email: get('email'),
-      address: get('address'),
-      category: get('category'),
-      housing: get('housing'),
-      part: get('part'),
-      education: get('education'),
-      current_work: get('current_work'),
-      church: get('church'),
-      grad_class: get('grad_class'),
-      organizer_region: get('organizer_region'),
-      experiences,
-      q_work_exp: get('q_work_exp'),
-      q_work_give: get('q_work_give'),
-      q_work_hope: get('q_work_hope'),
-      q_learn_exp: get('q_learn_exp'),
-      q_learn_goal: get('q_learn_goal'),
-      q_learn_path: get('q_learn_path'),
-      q_community: get('q_community'),
-      q_faith: get('q_faith'),
-      agree_privacy: fd.get('agree_privacy') === 'on',
-      newsletter: fd.get('newsletter') === 'on',
-      message_extra: get('message_extra'),
-    };
-
-    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '제출하는 중…'; }
-    try {
-      const { data, error } = await supabase.rpc('submit_application', { p: payload });
-      if (error) throw new Error(error.message || '접수하지 못했습니다.');
-      showDone(payload, data || {});
-    } catch (err) {
-      const msg = String(err?.message || '');
-      // 서버(접수 함수)가 보낸 안내는 그대로 보여 줍니다
-      const guided = ['모집 기간', '개인정보', '문항', '꼭 적어', '골라', '몰리고', '성별', '학사관', '생년월일'];
-      let friendly = '접수하지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
-      if (guided.some((k) => msg.includes(k))) friendly = msg;
-      else if (msg.includes('Failed to fetch') || msg.includes('fetch')) friendly = '인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
-      showError(friendly + ' 계속 문제가 있으면 조은길 010-4517-4164로 연락 주세요.');
-      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '지원서 제출하기'; }
-    }
-  });
-}
-
-function showDone(payload, result) {
-  if (!doneBox) return;
-  const no = result.receipt_no || '접수 완료';
-  $('#receipt-no').textContent = no;
-  const when = result.created_at ? new Date(result.created_at) : new Date();
-  $('#receipt-when').textContent = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long', timeStyle: 'short' }).format(when);
-  $('#done-name').textContent = payload.name;
-  $('#done-category').textContent = payload.category;
-  $('#done-part').textContent = payload.part;
-  form.hidden = true;
-  doneBox.hidden = false;
-  doneBox.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  document.title = `${no} 접수 완료 · 별무리 러닝 홀리데이`;
-  history.replaceState(null, '', '#done');
-}
-
-$('#print-receipt')?.addEventListener('click', () => window.print());
-
 /* ---------------- 관리자 ---------------- */
 const adminView = $('#admin-view');
 const adminBody = $('#admin-body');
 const ADMIN_HASH = '#admin';
-let adminState = { user: null, manager: false, loading: false, rows: [], filter: '전체', q: '', openedId: null };
+let adminState = { user: null, manager: false, loading: false, rows: [], filter: '전체', q: '', openedId: null, loaded: false };
 
 function openAdmin() {
   if (!adminView) return;
@@ -268,7 +119,7 @@ async function renderAdmin() {
     return;
   }
 
-  if (!adminState.rows.length && !adminState.loaded) {
+  if (!adminState.loaded) {
     await loadApplications();
     return;
   }
@@ -284,7 +135,6 @@ async function loadApplications() {
     .select('*')
     .order('created_at', { ascending: false });
   adminState.loading = false;
-  adminState.loaded = true;
   if (error) {
     adminState.loaded = false;
     adminBody.innerHTML = `<div class="login-card"><h2>지원서를 불러오지 못했습니다</h2>
@@ -294,6 +144,7 @@ async function loadApplications() {
     return;
   }
   adminState.rows = data || [];
+  adminState.loaded = true;
   drawAdminList();
 }
 
@@ -302,7 +153,7 @@ function filteredRows() {
   return adminState.rows.filter((r) => {
     if (adminState.filter !== '전체' && r.status !== adminState.filter) return false;
     if (!q) return true;
-    return [r.receipt_no, r.name, r.phone, r.email, r.category, r.part].join(' ').toLowerCase().includes(q);
+    return [r.receipt_no, r.name, r.phone, r.email, r.category, partsText(r)].join(' ').toLowerCase().includes(q);
   });
 }
 
@@ -322,7 +173,7 @@ function drawAdminList() {
             <td>${esc(r.receipt_no)}</td>
             <td class="name">${esc(r.name)}</td>
             <td>${esc(r.category)}</td>
-            <td>${esc(r.part)}</td>
+            <td>${esc(partsText(r, ', '))}</td>
             <td>${esc(r.phone)}</td>
             <td>${esc(fmt(r.created_at))}</td>
             <td><span class="pill s-${esc(r.status)}">${esc(r.status)}</span></td>
@@ -367,12 +218,11 @@ async function adminLogout() {
   renderAdmin();
 }
 
-/* ---------------- 상세 패널 ---------------- */
-let backdrop = null;
+/* ---------------- 지원서 확인 (문서형 · 인쇄) ---------------- */
 function closeDetail() {
-  $('#app-detail')?.remove();
-  backdrop?.remove();
-  backdrop = null;
+  document.body.classList.remove('detail-open');
+  $('#detail-root')?.remove();
+  document.removeEventListener('keydown', onDetailKey);
   adminState.openedId = null;
 }
 
@@ -382,143 +232,142 @@ function openDetail(id) {
   closeDetail();
   adminState.openedId = id;
 
-  backdrop = document.createElement('div');
-  backdrop.className = 'detail-backdrop';
-  backdrop.addEventListener('click', closeDetail);
-  document.body.appendChild(backdrop);
-
-  const el = document.createElement('section');
-  el.id = 'app-detail';
-  el.className = 'detail';
-  el.setAttribute('role', 'dialog');
-  el.setAttribute('aria-modal', 'true');
-  el.setAttribute('aria-label', `${r.name} 지원서`);
   const when = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(r.created_at));
   const p = (v) => (v && String(v).trim() ? esc(v) : '<span class="dim">—</span>');
   const opts = ['접수완료', '서류검토', '인터뷰', '합격', '보류'];
-  // 옛 접수의 배열/글자 저장 모두 읽습니다.
-  const listOf = (v) => {
-    if (Array.isArray(v)) return v.map(String).filter(Boolean);
-    if (typeof v === 'string' && v.trim()) {
-      const t = v.trim();
-      if (t.startsWith('[')) {
-        try { const a = JSON.parse(t); if (Array.isArray(a)) return a.map(String).filter(Boolean); } catch { /* 글자 그대로 */ }
-      }
-      return [t];
-    }
-    return [];
-  };
-  const exp = listOf(r.experiences);
-  // 값이 있는 문항만 카드로 묶습니다 (옛 접수는 빈 칸이 많습니다).
-  const qa = (title, items) => {
-    const rows = items.filter(([, v]) => v && String(v).trim());
-    if (!rows.length) return '';
-    return `<section><h3>${esc(title)}</h3><div class="qa">${rows.map(([k, v]) => `<div><b>${esc(k)}</b><p>${esc(v)}</p></div>`).join('')}</div></section>`;
-  };
+  const exp = listOfArray(r.experiences);
+  const parts = partsOf(r);
   const housing = r.housing
     ? (r.housing === '희망함' ? '희망함 (월 5만원 관리비)' : r.housing)
-    : (r.agree_live ? '숙식·공동체 동의함 (옛 양식)' : '—');
+    : (r.agree_live ? '숙식·공동체 동의함 (옛 양식)' : '');
 
-  el.innerHTML = `
-    <div class="detail-top">
-      <div>
-        <h2>${esc(r.name)}</h2>
-        <p class="sub">${esc(r.receipt_no)} · ${esc(when)} 접수</p>
+  // 서술형 문항 — 값이 하나라도 있으면 그 묶음을 보여 줍니다
+  const q = (n, title, v) => `<div class="doc-q"><p class="q">${esc(n)}. ${esc(title)}</p><div class="a">${p(v)}</div></div>`;
+  const group = (num, title, items) => {
+    const body = items.map(([n, t, v]) => q(n, t, v)).join('');
+    return `<section class="doc-sec"><h3><span class="n">${num}</span> ${esc(title)}</h3>${body}</section>`;
+  };
+  const hasAny = (items) => items.some(([, , v]) => v && String(v).trim());
+
+  const workItems = [['16', '일 · 경험', r.q_work_exp], ['17', '일 · 기여', r.q_work_give], ['18', '일 · 기대', r.q_work_hope]];
+  const learnItems = [['19', '배움 · 경험', r.q_learn_exp], ['20', '배움 · 학업', r.q_learn_goal], ['21', '배움 · 진로', r.q_learn_path]];
+  const commItems = [['22', '공동체 · 경험', r.q_community], ['23', '신앙 · 기대', r.q_faith]];
+  const oldItems = [['', '자기소개', r.q_self], ['', '지원한 이유', r.q_motive], ['', '이루고 싶은 것', r.q_plan],
+    ['', '소속', r.affiliation], ['', '경력 · 활동', r.career], ['', '지원 경로', r.apply_route]];
+
+  const root = document.createElement('div');
+  root.id = 'detail-root';
+  root.className = 'detail-root';
+  root.innerHTML = `
+    <div class="detail-backdrop" id="detail-backdrop"></div>
+    <div class="detail doc" role="dialog" aria-modal="true" aria-label="${esc(r.name)} 지원서" tabindex="-1">
+
+      <div class="doc-bar no-print">
+        <div class="doc-bar-info">
+          <b>${esc(r.name)}</b>
+          <span>${esc(r.receipt_no)}</span>
+        </div>
+        <div class="doc-bar-actions">
+          <button type="button" class="btn tiny primary" id="detail-print">🖨 인쇄하기</button>
+          <button type="button" class="btn tiny ghost" id="detail-close">닫기</button>
+        </div>
       </div>
-      <button type="button" class="btn tiny ghost" id="detail-close">닫기</button>
-    </div>
 
-    <section>
-      <h3>심사</h3>
-      <div class="row">
-        <select id="detail-status" aria-label="심사 상태">
-          ${opts.map((s) => `<option ${s === r.status ? 'selected' : ''}>${s}</option>`).join('')}
-        </select>
-        <button type="button" class="btn tiny primary" id="detail-save">저장</button>
-        <span class="saved" id="detail-saved" hidden>저장했습니다</span>
-      </div>
-      <label class="field full memo-field">
-        <span>메모 (담당자만 봄)</span>
-        <textarea id="detail-memo" maxlength="2000" placeholder="면담 일정, 확인 사항 등을 적어 두세요.">${esc(r.memo || '')}</textarea>
-      </label>
-    </section>
+      <article class="doc-sheet">
+        <header class="doc-head">
+          <p class="doc-kicker">별무리 교육연구소 · 청년 과정 · 러닝 홀리데이 지원서</p>
+          <h2>${esc(r.name)}</h2>
+          <div class="doc-meta">
+            <span class="doc-chip">접수번호 <b>${esc(r.receipt_no)}</b></span>
+            <span class="doc-chip">접수 ${esc(when)}</span>
+            <span class="pill s-${esc(r.status)}">${esc(r.status)}</span>
+          </div>
+        </header>
 
-    <section>
-      <h3>기본 정보</h3>
-      <dl>
-        <dt>성별</dt><dd>${p(r.gender)}</dd>
-        <dt>생년월일</dt><dd>${p(r.birth_date)}</dd>
-        <dt>연락처</dt><dd class="kv-links"><a href="tel:${esc(String(r.phone || '').replace(/[^0-9+]/g, ''))}">${esc(r.phone)}</a></dd>
-        <dt>이메일</dt><dd class="kv-links"><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></dd>
-        <dt>지금 사는 곳</dt><dd>${p(r.address)}</dd>
-        <dt>출석 교회</dt><dd>${p(r.church)}</dd>
-        <dt>최종 학력·전공</dt><dd>${p(r.education)}</dd>
-        <dt>지금 하는 일</dt><dd>${p(r.current_work)}</dd>
-      </dl>
-    </section>
+        <section class="doc-sec">
+          <h3><span class="n">1</span> 기본 정보</h3>
+          <dl class="doc-grid">
+            <div><dt>성별</dt><dd>${p(r.gender)}</dd></div>
+            <div><dt>생년월일</dt><dd>${p(r.birth_date)}</dd></div>
+            <div><dt>연락처</dt><dd class="kv-links"><a href="tel:${esc(String(r.phone || '').replace(/[^0-9+]/g, ''))}">${esc(r.phone)}</a></dd></div>
+            <div><dt>이메일</dt><dd class="kv-links"><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></dd></div>
+            <div><dt>지금 사는 곳</dt><dd>${p(r.address)}</dd></div>
+            <div><dt>출석 교회</dt><dd>${p(r.church)}</dd></div>
+            <div><dt>최종 학력·전공</dt><dd>${p(r.education)}</dd></div>
+            <div><dt>지금 하는 일</dt><dd>${p(r.current_work)}</dd></div>
+          </dl>
+        </section>
 
-    <section>
-      <h3>지원 구분 · 거주 · 희망 파트</h3>
-      <dl>
-        <dt>지원 구분</dt><dd><b>${esc(r.category || '—')}</b></dd>
-        <dt>학사관 거주</dt><dd>${esc(housing)}</dd>
-        <dt>희망 파트</dt><dd><b>${esc(r.part || '—')}</b></dd>
-        <dt>졸업 기수</dt><dd>${p(r.grad_class)}</dd>
-        <dt>소속 지역·간사</dt><dd>${p(r.organizer_region)}</dd>
-      </dl>
-    </section>
+        <section class="doc-sec">
+          <h3><span class="n">2</span> 지원 구분 · 거주 · 희망 파트</h3>
+          <dl class="doc-grid">
+            <div><dt>지원 구분</dt><dd><b>${p(r.category)}</b></dd></div>
+            <div><dt>학사관 거주</dt><dd>${p(housing)}</dd></div>
+            <div class="wide"><dt>희망 파트</dt><dd>${parts.length
+              ? `<span class="doc-part">${parts.map((x) => `<b>${esc(x)}</b>`).join('')}</span>${parts.length > 1 ? ' <span class="dim">(복수 선택)</span>' : ''}`
+              : '<span class="dim">—</span>'}</dd></div>
+            <div><dt>졸업 기수</dt><dd>${p(r.grad_class)}</dd></div>
+            <div><dt>소속 지역·간사</dt><dd>${p(r.organizer_region)}</dd></div>
+          </dl>
+        </section>
 
-    <section>
-      <h3>15. 해 본 적이 있는 것</h3>
-      ${exp.length
-        ? `<ul class="exp-list">${exp.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`
-        : '<p class="dim">—</p>'}
-    </section>
+        <section class="doc-sec">
+          <h3><span class="n">15</span> 해 본 적이 있는 것</h3>
+          ${exp.length
+            ? `<ul class="doc-checks">${exp.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`
+            : '<p class="dim">—</p>'}
+        </section>
 
-    ${qa('일 (16~18번)', [
-      ['16. 일 · 경험', r.q_work_exp],
-      ['17. 일 · 기여', r.q_work_give],
-      ['18. 일 · 기대', r.q_work_hope],
-    ])}
+        ${hasAny(workItems) ? group('일', '일 — 러닝 홀리데이에 대하여', workItems) : ''}
+        ${hasAny(learnItems) ? group('배움', '배움 — 러닝 홀리데이에 대하여', learnItems) : ''}
+        ${hasAny(commItems) ? group('공동체', '공동체 — 러닝 홀리데이에 대하여', commItems) : ''}
 
-    ${qa('배움 (19~21번)', [
-      ['19. 배움 · 경험', r.q_learn_exp],
-      ['20. 배움 · 학업', r.q_learn_goal],
-      ['21. 배움 · 진로', r.q_learn_path],
-    ])}
+        <section class="doc-sec">
+          <h3><span class="n">3</span> 동의 · 마무리</h3>
+          <dl class="doc-grid">
+            <div><dt>개인정보 동의</dt><dd>${r.agree_privacy ? '동의함' : '동의하지 않음'}</dd></div>
+            <div><dt>소식 수신</dt><dd>${r.newsletter ? '받겠음' : '받지 않음'}</dd></div>
+          </dl>
+          ${q('26', '묻고 싶은 것 · 하고 싶은 말', r.message_extra)}
+        </section>
 
-    ${qa('공동체와 신앙 (22~23번)', [
-      ['22. 공동체 · 경험', r.q_community],
-      ['23. 신앙 · 기대', r.q_faith],
-    ])}
+        ${hasAny(oldItems) ? `<section class="doc-sec"><h3><span class="n">↺</span> 이전 양식 응답 (옛 접수)</h3>
+          ${oldItems.filter(([, , v]) => v && String(v).trim()).map(([, t, v]) => q('', t, v)).join('')}</section>` : ''}
 
-    ${qa('이전 양식 응답 (옛 접수)', [
-      ['자기소개', r.q_self],
-      ['지원한 이유', r.q_motive],
-      ['이루고 싶은 것', r.q_plan],
-      ['소속', r.affiliation],
-      ['경력 · 활동', r.career],
-      ['지원 경로', r.apply_route],
-    ])}
+        <p class="doc-foot">별무리 교육연구소 · 청년 과정 러닝 홀리데이 · ${esc(r.receipt_no)} · 인쇄일 ${new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long' }).format(new Date())}</p>
+      </article>
 
-    <section>
-      <h3>동의 · 마무리</h3>
-      <dl>
-        <dt>개인정보</dt><dd>${r.agree_privacy ? '동의함' : '동의하지 않음'}</dd>
-        <dt>소식 수신</dt><dd>${r.newsletter ? '받겠음' : '받지 않음'}</dd>
-        <dt>26. 묻고 싶은 것 · 하고 싶은 말</dt><dd>${p(r.message_extra)}</dd>
-      </dl>
-    </section>
-
-    <div class="detail-actions">
-      <button type="button" class="btn tiny danger" id="detail-delete">지원서 지우기</button>
+      <section class="doc-judge no-print">
+        <h3>심사 · 메모</h3>
+        <div class="row">
+          <select id="detail-status" aria-label="심사 상태">
+            ${opts.map((s) => `<option ${s === r.status ? 'selected' : ''}>${s}</option>`).join('')}
+          </select>
+          <button type="button" class="btn tiny primary" id="detail-save">저장</button>
+          <span class="saved" id="detail-saved" hidden>저장했습니다</span>
+          <span class="grow"></span>
+          <button type="button" class="btn tiny danger" id="detail-delete">지원서 지우기</button>
+        </div>
+        <label class="field full memo-field">
+          <span>메모 (담당자만 봄 · 인쇄되지 않음)</span>
+          <textarea id="detail-memo" maxlength="2000" placeholder="면담 일정, 확인 사항 등을 적어 두세요.">${esc(r.memo || '')}</textarea>
+        </label>
+      </section>
     </div>`;
-  document.body.appendChild(el);
+  document.body.appendChild(root);
+  document.body.classList.add('detail-open');
 
+  $('#detail-backdrop')?.addEventListener('click', closeDetail);
   $('#detail-close')?.addEventListener('click', closeDetail);
+  $('#detail-print')?.addEventListener('click', () => window.print());
   $('#detail-save')?.addEventListener('click', () => saveDetail(r.id));
   $('#detail-delete')?.addEventListener('click', () => deleteDetail(r.id, r.name));
-  el.focus?.();
+  $('.detail', root)?.focus?.();
+  document.addEventListener('keydown', onDetailKey);
+}
+
+function onDetailKey(e) {
+  if (e.key === 'Escape' && document.body.classList.contains('detail-open')) closeDetail();
 }
 
 async function saveDetail(id) {
@@ -569,18 +418,13 @@ function downloadCsv() {
     ['agree_live', '(옛) 숙식·공동체 동의'],
   ];
   const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const listText = (v) => {
-    if (Array.isArray(v)) return v.join(' / ');
-    if (typeof v === 'string' && v.trim().startsWith('[')) {
-      try { const a = JSON.parse(v); if (Array.isArray(a)) return a.join(' / '); } catch { /* 글자 그대로 */ }
-    }
-    return v;
-  };
   const lines = [cols.map((c) => cell(c[1])).join(',')];
   for (const r of rows) {
     lines.push(cols.map(([k]) => {
       if (k === 'agree_live' || k === 'agree_privacy' || k === 'newsletter') return cell(r[k] ? '예' : '아니오');
-      if (k === 'experiences') return cell(listText(r[k]));
+      if (k === 'experiences') return cell(listOfArray(r[k]).join(' / '));
+      // 희망 파트 — 여러 개를 고른 접수도 한눈에 보이게 이어서 씁니다
+      if (k === 'part') return cell(partsText(r, ', '));
       if (k === 'created_at') return cell(r[k] ? new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(r[k])) : '');
       return cell(r[k]);
     }).join(','));
