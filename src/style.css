@@ -416,6 +416,17 @@ button { font: inherit; color: inherit; }
 .motto b { font-weight: 900; }
 
 /* ---------------- 연계 흐름 ---------------- */
+.flow-section {
+  margin-top: 34px;
+  padding: 22px 24px 24px;
+  background: var(--white);
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.flow-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.flow-head .eyebrow { margin-bottom: 0; }
+.flow-sub { font-size: 13.5px; font-weight: 800; color: var(--ink-2); letter-spacing: .04em; }
 .flow { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; }
 .flow-box {
   flex: 1 1 220px;
@@ -456,6 +467,17 @@ button { font: inherit; color: inherit; }
 .recruit-list dd { margin: 0; font-size: 15px; }
 .recruit-list dd b { font-weight: 700; }
 .dim { color: var(--muted); font-size: 13px; }
+.schedule-box { margin-top: 22px; padding-top: 20px; border-top: 2px dashed #C9C5BA; }
+.schedule-title { font-size: 13.5px; font-weight: 800; color: var(--ink-2); margin-bottom: 12px; }
+.schedule-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.schedule-steps li {
+  background: var(--paper); border: 2px solid var(--ink); border-radius: 10px;
+  padding: 12px 14px; box-shadow: 2px 2px 0 var(--ink);
+}
+.schedule-steps li.st-last { background: var(--yellow-soft); }
+.st-num { display: block; font-size: 11.5px; font-weight: 900; color: var(--muted); letter-spacing: .08em; }
+.schedule-steps b { display: block; font-size: 15.5px; font-weight: 800; margin: 2px 0 3px; }
+.schedule-steps span:last-child { display: block; font-size: 13px; color: var(--ink-2); }
 .recruit-foot { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-top: 24px; }
 .recruit-foot p { font-size: 14.5px; color: var(--ink-2); max-width: 40ch; }
 
@@ -847,6 +869,8 @@ table.apps td.name { font-weight: 900; }
   .recruit-list > div { grid-template-columns: 1fr; gap: 4px; padding: 12px 2px; }
   .recruit-list dt { font-size: 12px; }
   .recruit-foot .btn { width: 100%; }
+  .flow-section { padding: 18px 16px 20px; }
+  .schedule-steps { grid-template-columns: 1fr 1fr; }
   .flow { flex-direction: column; }
   .flow-arrow { transform: rotate(90deg); margin: -4px auto; }
   .fields { grid-template-columns: 1fr; }
