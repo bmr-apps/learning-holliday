@@ -249,7 +249,7 @@ function openDetail(id) {
   };
   const hasAny = (items) => items.some(([, , v]) => v && String(v).trim());
 
-  const workItems = [['16', '일 · 경험', r.q_work_exp], ['17', '일 · 기여', r.q_work_give], ['18', '일 · 기대', r.q_work_hope]];
+  const workItems = [['16', '인턴쉽 · 경험', r.q_work_exp], ['17', '인턴쉽 · 기여', r.q_work_give], ['18', '인턴쉽 · 기대', r.q_work_hope]];
   const learnItems = [['19', '배움 · 경험', r.q_learn_exp], ['20', '배움 · 학업', r.q_learn_goal], ['21', '배움 · 진로', r.q_learn_path]];
   const commItems = [['22', '공동체 · 경험', r.q_community], ['23', '신앙 · 기대', r.q_faith]];
   const oldItems = [['', '자기소개', r.q_self], ['', '지원한 이유', r.q_motive], ['', '이루고 싶은 것', r.q_plan],
@@ -407,7 +407,7 @@ function downloadCsv() {
     ['grad_class', '졸업 기수'], ['organizer_region', '소속 지역·간사님'],
     ['education', '최종 학력과 전공'], ['current_work', '지금 하고 있는 일'], ['church', '출석 교회'],
     ['experiences', '15. 해 본 적이 있는 것'],
-    ['q_work_exp', '16. 일·경험'], ['q_work_give', '17. 일·기여'], ['q_work_hope', '18. 일·기대'],
+    ['q_work_exp', '16. 인턴쉽·경험'], ['q_work_give', '17. 인턴쉽·기여'], ['q_work_hope', '18. 인턴쉽·기대'],
     ['q_learn_exp', '19. 배움·경험'], ['q_learn_goal', '20. 배움·학업'], ['q_learn_path', '21. 배움·진로'],
     ['q_community', '22. 공동체·경험'], ['q_faith', '23. 신앙·기대'],
     ['agree_privacy', '24. 개인정보 동의'], ['newsletter', '25. 소식 수신'],
