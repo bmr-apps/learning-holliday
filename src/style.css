@@ -172,8 +172,10 @@ button { font: inherit; color: inherit; }
   width: 100%;
   max-width: 540px;
   margin: 0 auto;
+  transition: transform .28s ease, box-shadow .28s ease;
 }
-.polaroid img { border: 2px solid var(--ink); width: 100%; height: auto; }
+.polaroid:hover { transform: rotate(-0.6deg) translateY(-3px); box-shadow: 12px 14px 0 var(--ink); }
+.polaroid img { border: 2px solid var(--ink); width: 100%; height: auto; filter: saturate(1.04) contrast(1.03); }
 .polaroid-cap { text-align: center; margin-top: 12px; font-size: 13px; color: var(--ink-2); font-weight: 700; }
 .tape {
   position: absolute; display: block;
@@ -268,8 +270,13 @@ button { font: inherit; color: inherit; }
   box-shadow: var(--shadow);
   overflow: hidden;
 }
-.axis-photo { border-bottom: var(--line); background: #ddd; }
-.axis-photo img { width: 100%; height: 190px; object-fit: cover; }
+.axis-photo { position: relative; border-bottom: var(--line); background: #ddd; overflow: hidden; }
+.axis-photo::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(17,17,17,0) 58%, rgba(17,17,17,.18) 100%);
+}
+.axis-photo img { width: 100%; height: 215px; object-fit: cover; transition: transform .35s ease; filter: saturate(1.04) contrast(1.03); }
+.axis-card:hover .axis-photo img { transform: scale(1.04); }
 .axis-body { padding: 20px 22px 24px; display: flex; flex-direction: column; flex: 1; }
 .axis-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 .num {
@@ -394,10 +401,12 @@ button { font: inherit; color: inherit; }
 .snap {
   position: relative; margin: 0;
   background: var(--white); border: var(--line); box-shadow: var(--shadow);
-  padding: 12px 12px 14px; transform: rotate(1.8deg);
+  padding: 12px 12px 15px; transform: rotate(1.8deg);
+  transition: transform .28s ease, box-shadow .28s ease;
 }
-.snap img { border: 2px solid var(--ink); }
-.snap figcaption { margin-top: 10px; font-size: 12.5px; color: var(--ink-2); font-weight: 700; text-align: center; }
+.snap:hover { transform: rotate(0deg) translateY(-3px); box-shadow: 10px 12px 0 var(--ink); }
+.snap img { border: 2px solid var(--ink); aspect-ratio: 3 / 2; object-fit: cover; filter: saturate(1.04) contrast(1.03); }
+.snap figcaption { margin-top: 11px; font-size: 13px; color: var(--ink); font-weight: 800; text-align: center; }
 
 /* ---------------- 가치 ---------------- */
 .value-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
