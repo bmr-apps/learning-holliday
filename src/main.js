@@ -275,7 +275,7 @@ function openDetail(id) {
 
       <article class="doc-sheet">
         <header class="doc-head">
-          <p class="doc-kicker">별무리 교육연구소 · 청년 과정 · 러닝 홀리데이 지원서</p>
+          <p class="doc-kicker">별무리 교육연구소 · 청년 인턴쉽 과정 · 러닝 홀리데이 지원서</p>
           <h2>${esc(r.name)}</h2>
           <div class="doc-meta">
             <span class="doc-chip">접수번호 <b>${esc(r.receipt_no)}</b></span>
@@ -334,7 +334,7 @@ function openDetail(id) {
         ${hasAny(oldItems) ? `<section class="doc-sec"><h3><span class="n">↺</span> 이전 양식 응답 (옛 접수)</h3>
           ${oldItems.filter(([, , v]) => v && String(v).trim()).map(([, t, v]) => q('', t, v)).join('')}</section>` : ''}
 
-        <p class="doc-foot">별무리 교육연구소 · 청년 과정 러닝 홀리데이 · ${esc(r.receipt_no)} · 인쇄일 ${new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long' }).format(new Date())}</p>
+        <p class="doc-foot">별무리 교육연구소 · 청년 인턴쉽 과정 러닝 홀리데이 · ${esc(r.receipt_no)} · 인쇄일 ${new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long' }).format(new Date())}</p>
       </article>
 
       <section class="doc-judge no-print">
