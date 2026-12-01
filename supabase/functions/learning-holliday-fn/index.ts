@@ -120,7 +120,7 @@ Deno.serve(async (req) => {
         `- 접수 번호: ${row.receipt_no}`,
         `- 이름: ${row.name}`,
         `- 지원 구분: ${row.category}`,
-        `- 희망 파트: ${partsList}`,
+        `- 인턴쉽 모집 분야: ${partsList}`,
         `- 접수 일시: ${when}`,
         '',
         '서류 검토와 면담 일정은 정해지는 대로 개별 연락드리겠습니다.',
@@ -142,7 +142,7 @@ Deno.serve(async (req) => {
           <table style="width:100%;border-collapse:collapse;background:#fff;border:2px solid #111;font-size:14px;">
             <tr><th style="text-align:left;padding:9px 12px;border-bottom:1.5px solid #111;background:#FAF9F5;width:104px;">이름</th><td style="padding:9px 12px;border-bottom:1.5px solid #111;">${esc(row.name)}</td></tr>
             <tr><th style="text-align:left;padding:9px 12px;border-bottom:1.5px solid #111;background:#FAF9F5;">지원 구분</th><td style="padding:9px 12px;border-bottom:1.5px solid #111;">${esc(row.category)}</td></tr>
-            <tr><th style="text-align:left;padding:9px 12px;border-bottom:1.5px solid #111;background:#FAF9F5;">희망 파트</th><td style="padding:9px 12px;border-bottom:1.5px solid #111;">${esc(partsList)}</td></tr>
+            <tr><th style="text-align:left;padding:9px 12px;border-bottom:1.5px solid #111;background:#FAF9F5;">인턴쉽 모집 분야</th><td style="padding:9px 12px;border-bottom:1.5px solid #111;">${esc(partsList)}</td></tr>
             <tr><th style="text-align:left;padding:9px 12px;background:#FAF9F5;">접수 일시</th><td style="padding:9px 12px;">${esc(when)}</td></tr>
           </table>
           <p style="margin:18px 0 0;font-size:13.5px;color:#3a3a38;">서류 검토와 면담 일정은 정해지는 대로 개별 연락드리겠습니다.</p>

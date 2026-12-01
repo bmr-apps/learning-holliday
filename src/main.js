@@ -167,7 +167,7 @@ function drawAdminList() {
   const table = rows.length ? `
     <div class="table-wrap">
       <table class="apps">
-        <thead><tr><th>접수번호</th><th>이름</th><th>지원 구분</th><th>희망 파트</th><th>연락처</th><th>접수</th><th>상태</th></tr></thead>
+        <thead><tr><th>접수번호</th><th>이름</th><th>지원 구분</th><th>인턴쉽 모집 분야</th><th>연락처</th><th>접수</th><th>상태</th></tr></thead>
         <tbody>
           ${rows.map((r) => `<tr data-id="${esc(r.id)}">
             <td>${esc(r.receipt_no)}</td>
@@ -299,11 +299,11 @@ function openDetail(id) {
         </section>
 
         <section class="doc-sec">
-          <h3><span class="n">2</span> 지원 구분 · 거주 · 희망 파트</h3>
+          <h3><span class="n">2</span> 지원 구분 · 거주 · 인턴쉽 모집 분야</h3>
           <dl class="doc-grid">
             <div><dt>지원 구분</dt><dd><b>${p(r.category)}</b></dd></div>
             <div><dt>학사관 거주</dt><dd>${p(housing)}</dd></div>
-            <div class="wide"><dt>희망 파트</dt><dd>${parts.length
+            <div class="wide"><dt>인턴쉽 모집 분야</dt><dd>${parts.length
               ? `<span class="doc-part">${parts.map((x) => `<b>${esc(x)}</b>`).join('')}</span>${parts.length > 1 ? ' <span class="dim">(복수 선택)</span>' : ''}`
               : '<span class="dim">—</span>'}</dd></div>
             <div><dt>졸업 기수</dt><dd>${p(r.grad_class)}</dd></div>
@@ -403,7 +403,7 @@ function downloadCsv() {
   const cols = [
     ['receipt_no', '접수번호'], ['name', '이름'], ['gender', '성별'], ['birth_date', '생년월일'],
     ['phone', '연락처'], ['email', '이메일'], ['address', '지금 사는 곳'],
-    ['category', '지원 구분'], ['housing', '학사관 거주 희망'], ['part', '희망 파트'],
+    ['category', '지원 구분'], ['housing', '학사관 거주 희망'], ['part', '인턴쉽 모집 분야'],
     ['grad_class', '졸업 기수'], ['organizer_region', '소속 지역·간사님'],
     ['education', '최종 학력과 전공'], ['current_work', '지금 하고 있는 일'], ['church', '출석 교회'],
     ['experiences', '15. 해 본 적이 있는 것'],

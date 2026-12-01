@@ -96,7 +96,7 @@ if (form) {
     const parts = chosenParts();
     if (!parts.length) {
       markParts(true);
-      showError('희망 파트를 하나 이상 골라 주세요. 여러 개를 함께 고르셔도 됩니다.');
+      showError('인턴쉽 모집 분야를 하나 이상 골라 주세요. 여러 개를 함께 고르셔도 됩니다.');
       partInputs[0]?.focus();
       return;
     }
