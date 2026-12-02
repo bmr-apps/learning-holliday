@@ -107,7 +107,7 @@ button { font: inherit; color: inherit; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
 .brand-text b { font-size: 17px; font-weight: 900; letter-spacing: -0.03em; }
 .brand-text em { font-style: normal; }
-.brand-text small { font-size: 10px; letter-spacing: .14em; color: var(--muted); font-weight: 700; }
+.brand-text small { font-size: 10px; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
 
 .head-nav { display: flex; gap: 4px; margin-left: 8px; }
 .head-nav a {
@@ -876,7 +876,7 @@ table.apps td.name { font-weight: 900; }
   .site-head { padding: 10px 14px; gap: 10px; }
   .brand-mark { width: 34px; height: 34px; }
   .brand-text b { font-size: 15px; }
-  .brand-text small { font-size: 8.5px; letter-spacing: .1em; }
+  .brand-text small { font-size: 8.5px; letter-spacing: .03em; }
   .head-actions { gap: 6px; }
   .head-actions .btn.primary { padding: 8px 12px; font-size: 13.5px; white-space: nowrap; }
   .head-actions .btn.ghost { padding: 7px 10px; font-size: 13px; white-space: nowrap; }
