@@ -20,6 +20,7 @@ import { checkHubAuth, healthJson, sendHubMail, type HubUser } from './lib/hub.t
 const FN = 'learning-holliday-fn';
 const SCHEMA = 'learning_holliday';
 const PREFIX = 'LEARNING_HOLLIDAY_'; // 이 앱이 쓸 수 있는 비밀값 이름 앞부분
+const ADMIN_NOTIFY_EMAIL = 'mrgoodway@bmrschool.org';
 const ORIGINS = ['https://apps.bmrschool.net', 'http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:4173', 'http://127.0.0.1:4173'];
 
 const secret = (name: string) => Deno.env.get(PREFIX + name) ?? '';
@@ -96,7 +97,7 @@ Deno.serve(async (req) => {
         return json(req, 400, { error: '접수 번호와 이메일을 확인해 주세요.' });
       }
       const [row] = await db`
-        select receipt_no, name, email, category, part, parts, created_at
+        select receipt_no, name, phone, email, address, category, part, parts, housing, current_work, created_at
         from ${db(SCHEMA)}.applications
         where receipt_no = ${receiptNo}
           and lower(trim(email)) = ${email}
@@ -248,7 +249,104 @@ Deno.serve(async (req) => {
           text,
           html,
         });
-        return json(req, 200, { ok: true, id: mailRes.id });
+
+        const adminText = [
+          '별무리 러닝 홀리데이 새 지원서가 접수되었습니다.',
+          '',
+          `- 접수 번호: ${row.receipt_no}`,
+          `- 이름: ${row.name}`,
+          `- 연락처: ${row.phone || '—'}`,
+          `- 이메일: ${row.email}`,
+          `- 사는 곳: ${row.address || '—'}`,
+          `- 지원 구분: ${row.category}`,
+          `- 인턴쉽 모집 분야: ${partsList}`,
+          `- 학사관 거주: ${row.housing || '—'}`,
+          `- 현재 하는 일: ${row.current_work || '—'}`,
+          `- 접수 일시: ${when}`,
+          '',
+          '관리자 화면에서 전체 지원서 확인하기:',
+          'https://apps.bmrschool.net/learning-holliday/#admin',
+        ].join('\n');
+        const adminHtml = `
+<!DOCTYPE html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#F5F3EC;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#111111;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F5F3EC;padding:24px 14px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background:#FFFFFF;border:3px solid #111111;border-radius:16px;overflow:hidden;box-shadow:6px 6px 0 #111111;">
+          <tr>
+            <td style="background:#111111;padding:20px 24px;border-bottom:3px solid #111111;">
+              <span style="display:inline-block;background:#5EEAD4;color:#111111;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;">새 지원서 접수 알림</span>
+              <div style="margin-top:8px;font-size:20px;font-weight:900;color:#FFFFFF;">${esc(row.name)} 님이 지원서를 제출했습니다</div>
+              <div style="margin-top:4px;font-size:12.5px;color:#FDE047;font-weight:700;">접수 번호 ${esc(row.receipt_no)} · ${esc(when)}</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:22px 24px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:2px solid #111111;border-radius:10px;overflow:hidden;border-collapse:separate;border-spacing:0;font-size:14px;">
+                <tr>
+                  <th align="left" style="width:130px;padding:10px 14px;background:#FAF9F5;border-bottom:1.5px solid #111111;border-right:1.5px solid #111111;font-weight:800;">이름</th>
+                  <td style="padding:10px 14px;border-bottom:1.5px solid #111111;font-weight:700;">${esc(row.name)}</td>
+                </tr>
+                <tr>
+                  <th align="left" style="padding:10px 14px;background:#FAF9F5;border-bottom:1.5px solid #111111;border-right:1.5px solid #111111;font-weight:800;">연락처</th>
+                  <td style="padding:10px 14px;border-bottom:1.5px solid #111111;">${esc(row.phone || '—')}</td>
+                </tr>
+                <tr>
+                  <th align="left" style="padding:10px 14px;background:#FAF9F5;border-bottom:1.5px solid #111111;border-right:1.5px solid #111111;font-weight:800;">이메일</th>
+                  <td style="padding:10px 14px;border-bottom:1.5px solid #111111;">${esc(row.email)}</td>
+                </tr>
+                <tr>
+                  <th align="left" style="padding:10px 14px;background:#FAF9F5;border-bottom:1.5px solid #111111;border-right:1.5px solid #111111;font-weight:800;">사는 곳</th>
+                  <td style="padding:10px 14px;border-bottom:1.5px solid #111111;">${esc(row.address || '—')}</td>
+                </tr>
+                <tr>
+                  <th align="left" style="padding:10px 14px;background:#FAF9F5;border-bottom:1.5px solid #111111;border-right:1.5px solid #111111;font-weight:800;">지원 구분</th>
+                  <td style="padding:10px 14px;border-bottom:1.5px solid #111111;">${esc(row.category)}</td>
+                </tr>
+                <tr>
+                  <th align="left" style="padding:10px 14px;background:#FAF9F5;border-bottom:1.5px solid #111111;border-right:1.5px solid #111111;font-weight:800;">인턴쉽 모집 분야</th>
+                  <td style="padding:10px 14px;border-bottom:1.5px solid #111111;font-weight:700;color:#0F766E;">${esc(partsList)}</td>
+                </tr>
+                <tr>
+                  <th align="left" style="padding:10px 14px;background:#FAF9F5;border-bottom:1.5px solid #111111;border-right:1.5px solid #111111;font-weight:800;">학사관 거주</th>
+                  <td style="padding:10px 14px;border-bottom:1.5px solid #111111;">${esc(row.housing || '—')}</td>
+                </tr>
+                <tr>
+                  <th align="left" style="padding:10px 14px;background:#FAF9F5;border-right:1.5px solid #111111;font-weight:800;">현재 하는 일</th>
+                  <td style="padding:10px 14px;">${esc(row.current_work || '—')}</td>
+                </tr>
+              </table>
+              <div style="margin-top:20px;text-align:center;">
+                <a href="https://apps.bmrschool.net/learning-holliday/#admin" style="display:inline-block;background:#FDE047;color:#111111;text-decoration:none;font-size:14px;font-weight:900;padding:12px 24px;border:2.5px solid #111111;border-radius:10px;box-shadow:3px 3px 0 #111111;">관리자 화면에서 전체 지원서 보기</a>
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`.trim();
+
+        let adminNotified = false;
+        try {
+          await sendHubMail({
+            to: ADMIN_NOTIFY_EMAIL,
+            reply_to: String(row.email).trim(),
+            from_name: '별무리 러닝 홀리데이',
+            subject: `[러닝 홀리데이] 새 지원서 접수 · ${row.name} (${row.receipt_no})`,
+            text: adminText,
+            html: adminHtml,
+          });
+          adminNotified = true;
+        } catch (adminMailErr) {
+          console.error(FN, 'admin notify failed:', (adminMailErr as Error)?.message ?? adminMailErr);
+        }
+
+        return json(req, 200, { ok: true, id: mailRes.id, admin_notified: adminNotified });
       } catch (mailErr) {
         console.error(FN, 'receipt-mail failed:', (mailErr as Error)?.message ?? mailErr);
         return json(req, 502, { ok: false, error: '메일 발송에 실패했습니다.', detail: String((mailErr as Error)?.message ?? mailErr) });
